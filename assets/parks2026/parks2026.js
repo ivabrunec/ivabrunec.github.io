@@ -4,7 +4,6 @@ const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d'),tip=$('
 let D,P,L,view={x:0,y:0,s:.02},W=0,H=0,hot=null,sel=null,showRuns=true,been=true,queued=false,home=null,C={};
 const path=(rings,close)=>{const p=new Path2D();for(const r of rings){p.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)p.lineTo(r[i],r[i+1]);if(close)p.closePath()}return p};
 const box=rings=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of rings)for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return[a,b,c,d]};
-const day=s=>{const[y,m,d]=s.split('-');return['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'][m-1]+' '+ +d+' '+y};
 const colours=()=>{const e=document.createElement('i');document.body.append(e);for(const k of['bg','ink','park','faded','run','road','water']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove()};
 const ask=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
 function draw(){queued=false;if(!D)return;const r=devicePixelRatio||1,k=1/view.s;
@@ -24,7 +23,7 @@ function zoom(f,x=W/2,y=H/2){home=null;const[a,b]=world(x,y);view.s=Math.max(.00
 function pick(x,y){const[a,b]=world(x,y);cx.save();cx.setTransform(1,0,0,1,0,0);let hit=null;
  for(let i=P.length;i--;){const p=P[i];if(a>=p.b[0]&&a<=p.b[2]&&b>=p.b[1]&&b<=p.b[3]&&cx.isPointInPath(p.path,a,b,'evenodd')){hit=p;break}}cx.restore();return hit}
 function label(p,x,y){tip.style.display=p?'block':'none';if(!p)return;tip.textContent='';const b=document.createElement('b');b.textContent=p.n||'unnamed park';
- tip.append(b,p.v?`${p.i?'through':'along the edge'}, ${p.v} run${p.v>1?'s':''}. ${p.v>1?'first '+day(p.f)+', last '+day(p.l):day(p.f)}`:'not yet');
+ tip.append(b,p.v?`${p.i?'through':'along the edge'}, ${p.v} run${p.v>1?'s':''}`:'not yet');
  tip.style.left=Math.max(8,Math.min(W-tip.offsetWidth-8,x+14))+'px';tip.style.top=(y+14+tip.offsetHeight>H?Math.max(8,y-tip.offsetHeight-12):y+14)+'px'}
 const pts=new Map();let moved=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===1)moved=0;else moved=99;cv.classList.add('drag')};
@@ -55,6 +54,6 @@ fetch(src).then(r=>r.json()).then(d=>{D=d;P=d.parks;for(const p of P){p.path=pat
  L={};for(const k of['city','lake','roads','streets','traces'])L[k]=path(d[k]);
  const n=P.filter(p=>p.n),v=n.filter(p=>p.v).length;$('big').textContent=v+' parks';
  $('sub').textContent=`of ${n.length.toLocaleString('en')} in toronto, so far`;
- $('when').textContent=`${d.runs} runs, ${day(d.first)} to ${day(d.last)}. a park counts if i ran through it or along its edge.`;
+ $('when').textContent=`${d.runs} runs. a park counts if i ran through it or along its edge.`;
  colours();list();fit(box(d.city))}).catch(()=>{$('big').textContent='map data did not load'});
 }

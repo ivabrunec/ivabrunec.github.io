@@ -52,10 +52,10 @@ def main(out):
         rings = [ints(r.coords) for q in polys(p["geom"].simplify(2)) for r in (q.exterior, *q.interiors)]
         rec = {"n": p["name"], "a": round(p["geom"].area / 1e4, 2), "p": rings}
         if p["hit"]:
-            rec |= {"v": len(p["visits"]), "i": int(p["inside_m"] >= 20), "f": p["visits"][0], "l": p["visits"][-1]}
+            rec |= {"v": len(p["visits"]), "i": int(p["inside_m"] >= 20)}
         recs.append(rec)
     data = {
-        "runs": len(runs), "first": runs[0]["date"], "last": runs[-1]["date"], "parks": recs,
+        "runs": len(runs), "parks": recs,
         "city": [ints(q.exterior.simplify(15).coords) for q in polys(city)],
         "lake": ways("lake", lambda h: True, 8),
         "roads": ways("roads", lambda h: h in ("trunk", "primary"), 12),
@@ -65,7 +65,7 @@ def main(out):
     os.makedirs(out, exist_ok=True)
     json.dump(data, open(f"{out}/data.json", "w"), separators=(",", ":"), ensure_ascii=False)
     named = [p for p in parks if p["name"]]
-    print(f"{len(runs)} runs to {data['last']}; {sum(p['hit'] for p in named)} of {len(named)} named parks, "
+    print(f"{len(runs)} runs to {runs[-1]['date']}; {sum(p['hit'] for p in named)} of {len(named)} named parks, "
           f"{sum(p['hit'] for p in parks) - sum(p['hit'] for p in named)} of {len(parks) - len(named)} unnamed; "
           f"{os.path.getsize(f'{out}/data.json') // 1024} KB")
 
