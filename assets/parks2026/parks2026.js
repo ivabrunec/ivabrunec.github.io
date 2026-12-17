@@ -35,13 +35,17 @@ cv.onpointermove=e=>{const n=[e.offsetX,e.offsetY],o=pts.get(e.pointerId);if(!D)
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);cv.classList.remove('drag');if(D&&e.type==='pointerup'&&moved<6){sel=hot=pick(e.offsetX,e.offsetY);label(sel,e.offsetX,e.offsetY);ask()}};
 cv.onpointerleave=e=>{if(e.pointerType==='mouse'){hot=null;tip.style.display='none';ask()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.002)),e.offsetX,e.offsetY)},{passive:false});
-function list(){const q=$('q').value.trim().toLowerCase(),u=$('list');u.textContent='';
- const m=P.filter(p=>p.n&&!!p.v===been&&p.n.toLowerCase().includes(q)).sort((a,b)=>been?b.v-a.v||a.n.localeCompare(b.n):a.n.localeCompare(b.n));
- for(const p of m){const l=document.createElement('li'),b=document.createElement('button');for(const t of[p.n,been?p.v+(p.v>1?' runs':' run'):p.a+' ha']){const s=document.createElement('span');s.textContent=t;b.append(s)}
-  b.onclick=()=>{sel=p;hot=null;fit(p.b,90,.35);label(p,W/2,H/2)};l.append(b);u.append(l)}
- if(!m.length){const l=document.createElement('li');l.textContent='no match here';l.style.padding='12px 8px';u.append(l)}}
+const phone=matchMedia('(max-width:640px)');
+function list(){const u=$('list');u.textContent='';
+ for(const p of P.filter(p=>p.n&&!!p.v===been).sort((a,b)=>a.n.localeCompare(b.n))){const l=document.createElement('li'),b=document.createElement('button');b.textContent=p.n;
+  b.onclick=()=>{if(phone.matches)sheet(false);sel=p;hot=null;requestAnimationFrame(()=>{fit(p.b,90,.35);label(p,W/2,H/2)})};l.append(b);u.append(l)}}
+const sheet=open=>{$('side').classList.toggle('open',open);$('more').setAttribute('aria-expanded',open)};
+$('more').onclick=()=>phone.matches&&sheet(!$('side').classList.contains('open'));
+$('hide').onclick=()=>{sheet(false);$('side').classList.add('gone');$('show').hidden=false;$('show').focus()};
+$('show').onclick=()=>{$('side').classList.remove('gone');$('show').hidden=true;$('more').focus()};
+phone.addEventListener('change',()=>{sheet(false);$('side').classList.remove('gone');$('show').hidden=true});
 const tab=v=>{been=v;$('yes').setAttribute('aria-pressed',v);$('no').setAttribute('aria-pressed',!v);list()};
-$('yes').onclick=()=>D&&tab(true);$('no').onclick=()=>D&&tab(false);$('q').oninput=()=>D&&list();
+$('yes').onclick=()=>D&&tab(true);$('no').onclick=()=>D&&tab(false);
 $('in').onclick=()=>zoom(1.6);$('out').onclick=()=>zoom(1/1.6);$('fit').onclick=()=>{sel=null;tip.style.display='none';if(D)fit(box(D.city))};
 $('runs').onclick=()=>{showRuns=!showRuns;$('runs').setAttribute('aria-pressed',showRuns);ask()};
 const setTheme=t=>{const o=t==='light'?'dark':'light';document.documentElement.dataset.theme=t;$('theme').textContent=o;$('theme').setAttribute('aria-label',`Switch to ${o} theme`);document.querySelector('meta[name=theme-color]').content=t==='light'?'#f0efe9':'#0e0f12'};
@@ -52,8 +56,7 @@ const recolour=()=>{colours();ask()};matchMedia('(prefers-color-scheme:dark)').a
 const mo=new MutationObserver(recolour);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 fetch(src).then(r=>r.json()).then(d=>{D=d;P=d.parks;for(const p of P){p.path=path(p.p,true);p.b=box(p.p)}
  L={};for(const k of['city','lake','roads','streets','traces'])L[k]=path(d[k]);
- const n=P.filter(p=>p.n),v=n.filter(p=>p.v).length;$('big').textContent=v+' parks';
+ const n=P.filter(p=>p.n),v=n.filter(p=>p.v).length;$('big').textContent=v+' parks';$('show').textContent=v+' parks';
  $('sub').textContent=`of ${n.length.toLocaleString('en')} in toronto, so far`;
- $('when').textContent=`${d.runs} runs. a park counts if i ran through it or along its edge.`;
  colours();list();fit(box(d.city))}).catch(()=>{$('big').textContent='map data did not load'});
 }
