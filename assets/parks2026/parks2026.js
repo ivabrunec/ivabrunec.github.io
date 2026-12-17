@@ -23,7 +23,7 @@ function zoom(f,x=W/2,y=H/2){home=null;const[a,b]=world(x,y);view.s=Math.max(.00
 function pick(x,y){const[a,b]=world(x,y);cx.save();cx.setTransform(1,0,0,1,0,0);let hit=null;
  for(let i=P.length;i--;){const p=P[i];if(a>=p.b[0]&&a<=p.b[2]&&b>=p.b[1]&&b<=p.b[3]&&cx.isPointInPath(p.path,a,b,'evenodd')){hit=p;break}}cx.restore();return hit}
 function label(p,x,y){tip.style.display=p?'block':'none';if(!p)return;tip.textContent='';const b=document.createElement('b');b.textContent=p.n||'unnamed park';
- tip.append(b,p.v?`${p.i?'through':'along the edge'}, ${p.v} run${p.v>1?'s':''}`:'not yet');
+ tip.append(b,p.v?(p.i?'ran through it':'ran along the edge'):'not yet');
  tip.style.left=Math.max(8,Math.min(W-tip.offsetWidth-8,x+14))+'px';tip.style.top=(y+14+tip.offsetHeight>H?Math.max(8,y-tip.offsetHeight-12):y+14)+'px'}
 const pts=new Map();let moved=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===1)moved=0;else moved=99;cv.classList.add('drag')};

@@ -52,7 +52,7 @@ def main(out):
         rings = [ints(r.coords) for q in polys(p["geom"].simplify(2)) for r in (q.exterior, *q.interiors)]
         rec = {"n": p["name"], "a": round(p["geom"].area / 1e4, 2), "p": rings}
         if p["hit"]:
-            rec |= {"v": len(p["visits"]), "i": int(p["inside_m"] >= 20)}
+            rec |= {"v": 1, "i": int(p["inside_m"] >= 20)}
         recs.append(rec)
     data = {
         "runs": len(runs), "parks": recs,
