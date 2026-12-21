@@ -5,12 +5,12 @@ Pulls new runs from Strava first (cached, see ../runs2026/build_data.py), then w
 assets/parks2026/data.json. OSM inputs are cached in ~/Documents/strava_sync/cache
 (osm_parks.json, osm_toronto.json); delete those and re-download to refresh parks.
 """
-import json, os, sys
+import json, math, os, random, statistics, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "runs2026"))
 from build_data import GTA, fetch_runs
 from match import CACHE, load_parks, match, traces, xy
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
 
 
 def polys(g):
@@ -32,11 +32,28 @@ def in_gta(r):
     return GTA[0] <= lat <= GTA[1] and GTA[2] <= lng <= GTA[3]
 
 
+def privacy_zone(runs, radius=350):
+    """Circle where drawn traces are hidden: around the spot most runs start/end (home),
+    shifted by a random offset kept only in the local cache, so the circle's centre isn't home.
+    Park matching still uses the full traces."""
+    ends = [xy(*r["latlng"][i]) for r in runs for i in (0, -1)]
+    hub = max(ends, key=lambda e: sum(math.dist(e, f) < 150 for f in ends))
+    near = [e for e in ends if math.dist(e, hub) < 150]
+    hx, hy = statistics.median(e[0] for e in near), statistics.median(e[1] for e in near)
+    path = f"{CACHE}/privacy_offset.json"
+    if not os.path.exists(path):
+        a, d = random.uniform(0, 2 * math.pi), random.uniform(80, 180)
+        json.dump([d * math.cos(a), d * math.sin(a)], open(path, "w"))
+    dx, dy = json.load(open(path))
+    return Point(hx + dx, hy + dy).buffer(radius)
+
+
 def main(out):
     runs = [r for r in fetch_runs() if in_gta(r)]
     city, parks = load_parks()
     match(runs, parks)
     near = city.buffer(1500)
+    hide = privacy_zone(runs)
 
     def ways(name, keep, eps):
         res = []
@@ -63,7 +80,7 @@ def main(out):
         "lake": ways("lake", lambda h: True, 8),
         "roads": ways("roads", lambda h: h in ("trunk", "primary"), 12),
         "streets": ways("roads", lambda h: h == "secondary", 12),
-        "traces": [ints(s.simplify(4).coords) for _, ml in traces(runs) for s in ml.geoms],
+        "traces": [ints(l.simplify(4).coords) for _, ml in traces(runs) for l in lines(ml.difference(hide))],
     }
     os.makedirs(out, exist_ok=True)
     json.dump(data, open(f"{out}/data.json", "w"), separators=(",", ":"), ensure_ascii=False)
