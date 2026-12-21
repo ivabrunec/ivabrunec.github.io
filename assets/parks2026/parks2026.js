@@ -37,7 +37,7 @@ cv.onpointerleave=e=>{if(e.pointerType==='mouse'){hot=null;tip.style.display='no
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.002)),e.offsetX,e.offsetY)},{passive:false});
 const phone=matchMedia('(max-width:640px)');
 function list(){const u=$('list');u.textContent='';
- for(const p of P.filter(p=>p.n&&!!p.v===been).sort((a,b)=>a.n.localeCompare(b.n))){const l=document.createElement('li'),b=document.createElement('button');b.textContent=p.n;
+ for(const p of P.filter(p=>p.n&&!!p.v===been).sort((a,b)=>been?b.v-a.v||a.n.localeCompare(b.n):a.n.localeCompare(b.n))){const l=document.createElement('li'),b=document.createElement('button');b.textContent=p.n;
   b.onclick=()=>{if(phone.matches)sheet(false);sel=p;hot=null;requestAnimationFrame(()=>{fit(p.b,90,.35);label(p,W/2,H/2)})};l.append(b);u.append(l)}}
 const sheet=open=>{$('side').classList.toggle('open',open);$('more').setAttribute('aria-expanded',open)};
 $('more').onclick=()=>phone.matches&&sheet(!$('side').classList.contains('open'));
