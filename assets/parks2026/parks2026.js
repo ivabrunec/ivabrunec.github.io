@@ -1,10 +1,10 @@
 {
 const src=document.currentScript.dataset.src;
 const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d'),tip=$('tip');
-let D,P,L,view={x:0,y:0,s:.02},W=0,H=0,hot=null,sel=null,showRuns=true,been=true,queued=false,home=null,C={};
+let D,P,L,view={x:0,y:0,s:.02},W=0,H=0,hot=null,sel=null,been=true,queued=false,home=null,C={};
 const path=(rings,close)=>{const p=new Path2D();for(const r of rings){p.moveTo(r[0],r[1]);for(let i=2;i<r.length;i+=2)p.lineTo(r[i],r[i+1]);if(close)p.closePath()}return p};
 const box=rings=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of rings)for(let i=0;i<r.length;i+=2){a=Math.min(a,r[i]);c=Math.max(c,r[i]);b=Math.min(b,r[i+1]);d=Math.max(d,r[i+1])}return[a,b,c,d]};
-const colours=()=>{const e=document.createElement('i');document.body.append(e);for(const k of['bg','ink','park','faded','run','road','water']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove()};
+const colours=()=>{const e=document.createElement('i');document.body.append(e);for(const k of['bg','ink','park','faded','road','water']){e.style.color=`var(--${k})`;C[k]=getComputedStyle(e).color}e.remove()};
 const ask=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
 function draw(){queued=false;if(!D)return;const r=devicePixelRatio||1,k=1/view.s;
  cx.setTransform(1,0,0,1,0,0);cx.fillStyle=C.bg;cx.fillRect(0,0,cv.width,cv.height);
@@ -15,7 +15,6 @@ function draw(){queued=false;if(!D)return;const r=devicePixelRatio||1,k=1/view.s
  const vis=P.filter(p=>p.b[2]>view.x-W/2*k&&p.b[0]<view.x+W/2*k&&p.b[3]>view.y-H/2*k&&p.b[1]<view.y+H/2*k);
  cx.fillStyle=C.faded;for(const p of vis)if(!p.v)cx.fill(p.path,'evenodd');
  cx.fillStyle=C.park;for(const p of vis)if(p.v){cx.fill(p.path,'evenodd');st(p.path,C.park,.8)}
- if(showRuns)st(L.traces,C.run,view.s>.12?1.3:.8,.55);
  for(const p of[sel,hot])if(p)st(p.path,C.ink,2);}
 function fit(b,pad=24,max=.6){home=[b,pad,max];const w=b[2]-b[0]||1,h=b[3]-b[1]||1;view={x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,s:Math.min(max,(W-2*pad)/w,(H-2*pad)/h)};ask()}
 const world=(x,y)=>[(x-W/2)/view.s+view.x,(y-H/2)/view.s+view.y];
@@ -47,7 +46,6 @@ phone.addEventListener('change',()=>{sheet(false);$('side').classList.remove('go
 const tab=v=>{been=v;$('yes').setAttribute('aria-pressed',v);$('no').setAttribute('aria-pressed',!v);list()};
 $('yes').onclick=()=>D&&tab(true);$('no').onclick=()=>D&&tab(false);
 $('in').onclick=()=>zoom(1.6);$('out').onclick=()=>zoom(1/1.6);$('fit').onclick=()=>{sel=null;tip.style.display='none';if(D)fit(box(D.city))};
-$('runs').onclick=()=>{showRuns=!showRuns;$('runs').setAttribute('aria-pressed',showRuns);ask()};
 const setTheme=t=>{const o=t==='light'?'dark':'light';document.documentElement.dataset.theme=t;$('theme').textContent=o;$('theme').setAttribute('aria-label',`Switch to ${o} theme`);document.querySelector('meta[name=theme-color]').content=t==='light'?'#f0efe9':'#0e0f12'};
 $('theme').onclick=()=>{const t=$('theme').textContent;setTheme(t);try{localStorage.setItem('parks2026-theme',t)}catch(e){}};
 try{if(localStorage.getItem('parks2026-theme')==='dark')setTheme('dark')}catch(e){}
@@ -55,7 +53,7 @@ const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1;W=cv.clientWidth;H=
 const recolour=()=>{colours();ask()};matchMedia('(prefers-color-scheme:dark)').addEventListener('change',recolour);
 const mo=new MutationObserver(recolour);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 fetch(src).then(r=>r.json()).then(d=>{D=d;P=d.parks;for(const p of P){p.path=path(p.p,true);p.b=box(p.p)}
- L={};for(const k of['city','lake','roads','streets','traces'])L[k]=path(d[k]);
+ L={};for(const k of['city','lake','roads','streets'])L[k]=path(d[k]);
  const n=P.filter(p=>p.n),v=n.filter(p=>p.v).length;$('big').textContent=v+' parks';$('show').textContent=v+' parks';
  $('sub').textContent=`of ${n.length.toLocaleString('en')} in toronto, so far`;
  colours();list();fit(box(d.city))}).catch(()=>{$('big').textContent='map data did not load'});

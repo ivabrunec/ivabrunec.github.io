@@ -2,7 +2,8 @@
 
 Usage: uv run --with requests --with shapely python _scripts/parks2026/build.py
 Pulls new runs from Strava first (cached, see ../runs2026/build_data.py), then writes
-assets/parks2026/data.json. OSM inputs are cached in ~/Documents/strava_sync/cache
+assets/parks2026/data.json (parks only) and, outside this repo, a copy that also has the
+run traces to ~/Documents/strava_sync/parks_private/data.json. OSM inputs are cached in ~/Documents/strava_sync/cache
 (osm_parks.json, osm_toronto.json); delete those and re-download to refresh parks.
 """
 import json, os, sys
@@ -11,6 +12,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "runs2026"))
 from build_data import GTA, fetch_runs
 from match import CACHE, load_parks, match, traces, xy
 from shapely.geometry import LineString
+
+PRIVATE = os.path.join(os.path.dirname(CACHE), "parks_private")
 
 
 def polys(g):
@@ -63,10 +66,13 @@ def main(out):
         "lake": ways("lake", lambda h: True, 8),
         "roads": ways("roads", lambda h: h in ("trunk", "primary"), 12),
         "streets": ways("roads", lambda h: h == "secondary", 12),
-        "traces": [ints(s.simplify(4).coords) for _, ml in traces(runs) for s in ml.geoms],
     }
-    os.makedirs(out, exist_ok=True)
-    json.dump(data, open(f"{out}/data.json", "w"), separators=(",", ":"), ensure_ascii=False)
+    # the public file never gets the traces; only the private copy does
+    full = data | {"traces": [ints(s.simplify(4).coords) for _, ml in traces(runs) for s in ml.geoms]}
+    for folder, d in ((out, data), (PRIVATE, full)):
+        os.makedirs(folder, exist_ok=True)
+        with open(f"{folder}/data.json", "w") as f:
+            json.dump(d, f, separators=(",", ":"), ensure_ascii=False)
     named = [p for p in parks if p["name"]]
     print(f"{len(runs)} runs to {runs[-1]['date']}; {sum(p['hit'] for p in named)} of {len(named)} named parks, "
           f"{sum(p['hit'] for p in parks) - sum(p['hit'] for p in named)} of {len(parks) - len(named)} unnamed; "
