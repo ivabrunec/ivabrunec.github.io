@@ -65,14 +65,14 @@ def main(out):
         return res
 
     # v = order of first visit (1 = first day, higher = more recent); no dates are written
-    days = sorted({p["visits"][0] for p in parks if p["hit"]})
+    days = sorted({p["first"] for p in parks if p["hit"]})
     rank = {d: i + 1 for i, d in enumerate(days)}
     recs = []
     for p in sorted(parks, key=lambda p: -p["geom"].area):
         rings = [ints(r.coords) for q in polys(p["geom"].simplify(2)) for r in (q.exterior, *q.interiors)]
         rec = {"n": p["name"], "a": round(p["geom"].area / 1e4, 2), "p": rings}
         if p["hit"]:
-            rec |= {"v": rank[p["visits"][0]], "i": int(p["inside_m"] >= 20)}
+            rec |= {"v": rank[p["first"]], "i": int(p["inside_m"] >= 20)}
         recs.append(rec)
     data = {
         "runs": len(runs), "parks": recs,

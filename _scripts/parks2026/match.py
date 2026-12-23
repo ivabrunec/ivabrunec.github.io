@@ -81,7 +81,7 @@ def match(runs, parks):
     lines = [(r, s) for r, ml in traces(runs) for s in ml.geoms]
     tree = STRtree([s for _, s in lines])
     for p in parks:
-        g, dates = p["geom"], set()
+        g, dates, by_day = p["geom"], set(), {}
         p["dist"], p["inside_m"], p["near_m"] = 1e9, 0, 0
         zone = g.buffer(EDGE_M)
         for i in tree.query(g.buffer(200)):
@@ -90,8 +90,16 @@ def match(runs, parks):
             p["dist"] = min(p["dist"], d)
             if d <= EDGE_M:
                 dates.add((r["date"], r["id"] if "id" in r else id(r)))
-                p["near_m"] += s.intersection(zone).length
+                m = s.intersection(zone).length
+                p["near_m"] += m
+                by_day[r["date"]] = by_day.get(r["date"], 0) + m
                 p["inside_m"] += s.intersection(g).length
         p["visits"] = sorted(d for d, _ in dates)
         p["hit"] = p["near_m"] >= MIN_M
+        total, p["first"] = 0, None  # the day the park started to count
+        for day in sorted(by_day):
+            total += by_day[day]
+            if total >= MIN_M:
+                p["first"] = day
+                break
     return parks
